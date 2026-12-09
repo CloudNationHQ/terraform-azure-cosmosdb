@@ -29,7 +29,7 @@ The following requirements are needed by this module:
 
 The following providers are used by this module:
 
-- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (~> 5.0)
+- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (5.16.0)
 
 ## Resources
 
@@ -40,6 +40,8 @@ The following resources are used by this module:
 - [azurerm_cosmosdb_mongo_database.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/cosmosdb_mongo_database) (resource)
 - [azurerm_cosmosdb_sql_container.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/cosmosdb_sql_container) (resource)
 - [azurerm_cosmosdb_sql_database.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/cosmosdb_sql_database) (resource)
+- [azurerm_cosmosdb_sql_role_assignment.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/cosmosdb_sql_role_assignment) (resource)
+- [azurerm_cosmosdb_sql_role_definition.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/cosmosdb_sql_role_definition) (resource)
 - [azurerm_cosmosdb_table.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/cosmosdb_table) (resource)
 
 ## Required Inputs
@@ -201,6 +203,18 @@ object({
         max_throughput = number
       }))
     })), {})
+    sql_role_definitions = optional(map(object({
+      name               = string
+      role_definition_id = optional(string)
+      assignable_scopes  = optional(list(string), ["/"])
+      data_actions       = list(string)
+    })), {})
+    sql_role_assignments = optional(map(object({
+      principal_id               = string
+      role_definition_id_or_name = string
+      scope                      = optional(string, "/")
+      name                       = optional(string)
+    })), {})
   })
 ```
 
@@ -255,6 +269,14 @@ Description: sql containers
 ### <a name="output_sql_databases"></a> [sql\_databases](#output\_sql\_databases)
 
 Description: sql databases
+
+### <a name="output_sql_role_assignments"></a> [sql\_role\_assignments](#output\_sql\_role\_assignments)
+
+Description: sql data-plane role assignments
+
+### <a name="output_sql_role_definitions"></a> [sql\_role\_definitions](#output\_sql\_role\_definitions)
+
+Description: sql data-plane role definitions
 
 ### <a name="output_tables"></a> [tables](#output\_tables)
 
