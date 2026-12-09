@@ -148,6 +148,18 @@ variable "account" {
         max_throughput = number
       }))
     })), {})
+    sql_role_definitions = optional(map(object({
+      name               = string
+      role_definition_id = optional(string)
+      assignable_scopes  = optional(list(string), ["/"])
+      data_actions       = list(string)
+    })), {})
+    sql_role_assignments = optional(map(object({
+      principal_id               = string
+      role_definition_id_or_name = string
+      scope                      = optional(string, "/")
+      name                       = optional(string)
+    })), {})
   })
 
   validation {
@@ -158,6 +170,24 @@ variable "account" {
   validation {
     condition     = lookup(var.account, "resource_group_name", null) != null || var.resource_group_name != null
     error_message = "resource_group_name must be set on var.account.resource_group_name or on the module-level var.resource_group_name."
+  }
+
+  validation {
+    condition = alltrue([
+      for a in values(var.account.sql_role_assignments) :
+      contains(["Cosmos DB Built-in Data Reader", "Cosmos DB Built-in Data Contributor"], a.role_definition_id_or_name)
+      || contains(keys(var.account.sql_role_definitions), a.role_definition_id_or_name)
+      || startswith(a.role_definition_id_or_name, "/subscriptions/")
+    ])
+    error_message = "role_definition_id_or_name must be a built-in role name, a key of sql_role_definitions, or a full role definition resource id."
+  }
+
+  validation {
+    condition = alltrue(concat(
+      [for a in values(var.account.sql_role_assignments) : startswith(a.scope, "/")],
+      flatten([for d in values(var.account.sql_role_definitions) : [for s in d.assignable_scopes : startswith(s, "/")]])
+    ))
+    error_message = "sql rbac scopes are relative to the account and must start with \"/\" (e.g. \"/\", \"/dbs/<db>\", \"/dbs/<db>/colls/<container>\")."
   }
 }
 

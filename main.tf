@@ -369,3 +369,54 @@ resource "azurerm_cosmosdb_sql_container" "this" {
     }
   }
 }
+
+# sql data-plane rbac
+locals {
+  sql_builtin_roles = {
+    "Cosmos DB Built-in Data Reader"      = "00000000-0000-0000-0000-000000000001"
+    "Cosmos DB Built-in Data Contributor" = "00000000-0000-0000-0000-000000000002"
+  }
+}
+
+resource "azurerm_cosmosdb_sql_role_definition" "this" {
+  for_each = var.account.sql_role_definitions
+
+  name                = each.value.name
+  role_definition_id  = each.value.role_definition_id
+  resource_group_name = azurerm_cosmosdb_account.this.resource_group_name
+  account_name        = azurerm_cosmosdb_account.this.name
+  type                = "CustomRole"
+
+  assignable_scopes = [
+    for scope in each.value.assignable_scopes :
+    "${azurerm_cosmosdb_account.this.id}${trimsuffix(scope, "/")}"
+  ]
+
+  permissions {
+    data_actions = each.value.data_actions
+  }
+}
+
+resource "azurerm_cosmosdb_sql_role_assignment" "this" {
+  for_each = var.account.sql_role_assignments
+
+  name                = each.value.name
+  resource_group_name = azurerm_cosmosdb_account.this.resource_group_name
+  account_name        = azurerm_cosmosdb_account.this.name
+  principal_id        = each.value.principal_id
+  scope               = "${azurerm_cosmosdb_account.this.id}${trimsuffix(each.value.scope, "/")}"
+
+  role_definition_id = (
+    contains(keys(local.sql_builtin_roles), each.value.role_definition_id_or_name)
+    ? "${azurerm_cosmosdb_account.this.id}/sqlRoleDefinitions/${local.sql_builtin_roles[each.value.role_definition_id_or_name]}"
+    : contains(keys(var.account.sql_role_definitions), each.value.role_definition_id_or_name)
+    ? azurerm_cosmosdb_sql_role_definition.this[each.value.role_definition_id_or_name].id
+    : each.value.role_definition_id_or_name
+  )
+
+  # database and container scoped assignments need the target to exist
+  depends_on = [
+    azurerm_cosmosdb_sql_database.this,
+    azurerm_cosmosdb_sql_container.this,
+  ]
+}
