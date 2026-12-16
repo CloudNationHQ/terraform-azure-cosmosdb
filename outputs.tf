@@ -27,3 +27,13 @@ output "sql_containers" {
   description = "sql containers"
   value       = azurerm_cosmosdb_sql_container.this
 }
+
+output "sql_role_definitions" {
+  description = "sql data-plane role definitions"
+  value       = azurerm_cosmosdb_sql_role_definition.this
+}
+
+output "sql_role_assignments" {
+  description = "sql data-plane role assignments"
+  value       = azurerm_cosmosdb_sql_role_assignment.this
+}
